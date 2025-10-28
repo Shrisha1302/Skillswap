@@ -1,0 +1,42 @@
+/* Form-specific */
+fieldset {
+  border: 1px solid #ddd;
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+fieldset legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #0a2540;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input[type="number"],
+input[type="date"],
+input[type="text"],
+textarea,
+select {
+  width: 100%;
+}
+
+button[type="button"] {
+  margin-top: -0.8rem;
+  margin-bottom: 1rem;
+  background-color: #0a2540;
+  color: white;
+  font-weight: 600;
+  user-select: none;
+}

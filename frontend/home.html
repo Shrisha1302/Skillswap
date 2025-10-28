@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SkillSwap Home</title>
+<link rel="stylesheet" href="style.css" />
+<style>
+  /* Minimalist base */
+  body {
+    margin: 0;
+    padding-bottom: 60px; /* space for bottom nav */
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #fafafa;
+    color: #222;
+    min-width: 1024px; /* enforce desktop landscape */
+    display: flex;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+  .container {
+    max-width: 1100px;
+    width: 100%;
+    margin: 1.5rem 1rem;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    padding: 2rem;
+  }
+  .welcome-msg {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #1a1a1a;
+    text-align: center;
+    margin-bottom: 2rem;
+    user-select: none;
+  }
+  .feed {
+    display: flex;
+    gap: 2rem;
+    justify-content: space-between;
+  }
+  .feed-item {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+    flex: 1 1 30%;
+    min-width: 280px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.2s ease;
+  }
+  .feed-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  }
+  .feed-img {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  .feed-content {
+    padding: 1.25rem 1.5rem;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .feed-text {
+    font-size: 1rem;
+    color: #333;
+    margin-bottom: 1rem;
+    user-select: none;
+  }
+  .learn-btn {
+    background-color: #007acc;
+    border: none;
+    color: white;
+    padding: 0.75rem 0;
+    font-weight: 600;
+    font-size: 1rem;
+    border-radius: 10px;
+    cursor: pointer;
+    width: 100%;
+    transition: background-color 0.3s ease;
+    user-select: none;
+  }
+  .learn-btn:hover {
+    background-color: #005fa3;
+  }
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 1100px;
+    width: 100%;
+    background: #fff;
+    border-top: 1px solid #eee;
+    box-shadow: 0 -4px 10px rgba(0,0,0,0.05);
+    border-radius: 0 0 12px 12px;
+    display: flex;
+    justify-content: space-around;
+    padding: 0.75rem 0;
+    user-select: none;
+  }
+  .nav-icon {
+    text-align: center;
+    color: #666;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .nav-icon svg {
+    width: 22px;
+    height: 22px;
+    margin-bottom: 0.2rem;
+    fill: currentColor;
+  }
+  .nav-icon.active,
+  .nav-icon:hover {
+    color: #007acc;
+    font-weight: 700;
+  }
+  /* Responsive fallback */
+  @media (max-width: 1023px) {
+    body {
+      min-width: auto;
+      padding: 1rem;
+      justify-content: normal;
+    }
+    .container {
+      max-width: 480px;
+      margin: auto;
+      box-shadow: none;
+      border-radius: 8px;
+      padding: 1.5rem;
+    }
+    .feed {
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .feed-item {
+      flex: none;
+      width: 100%;
+      min-width: auto;
+    }
+    .bottom-nav {
+      max-width: 480px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="welcome-msg">Welcome, <span id="user-name"></span>!</div>
+    <section class="feed" aria-label="Skill learn feed">
+      <article class="feed-item">
+        <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80" alt="Guitar" class="feed-img" />
+        <div class="feed-content">
+          <p class="feed-text">Learn Guitar in 30 days with Alice</p>
+          <button class="learn-btn" data-teacher="Alice" data-skill="Guitar">Learn Now</button>
+        </div>
+      </article>
+      <article class="feed-item">
+        <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80" alt="Photography" class="feed-img" />
+        <div class="feed-content">
+          <p class="feed-text">Learn Photography in 15 days with Bob</p>
+          <button class="learn-btn" data-teacher="Bob" data-skill="Photography">Learn Now</button>
+        </div>
+      </article>
+      <article class="feed-item">
+        <img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=600&q=80" alt="Coding" class="feed-img" />
+        <div class="feed-content">
+          <p class="feed-text">Learn Coding in 60 days with Charlie</p>
+          <button class="learn-btn" data-teacher="Charlie" data-skill="Coding">Learn Now</button>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" role="navigation" aria-label="Bottom navigation">
+    <div class="nav-icon active" tabindex="0" aria-label="Home">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3l7 6v12h-5v-7H10v7H5V9z"/>
+      </svg>
+      Home
+    </div>
+    <div class="nav-icon" tabindex="0" aria-label="Messages">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 4h16v12H5.17L4 19V4z"/>
+      </svg>
+      Messages
+    </div>
+    <div class="nav-icon" tabindex="0" aria-label="Notes" id="notes-icon">
+      <svg viewBox="0 0 24 24">
+        <path d="M2 6h20v2H2zM2 10h20v2H2zM2 14h20v2H2z"/>
+      </svg>
+      Notes
+    </div>
+    <div class="nav-icon" tabindex="0" id="focus-timer-icon" aria-label="Focus Timer">
+      <svg viewBox="0 0 24 24">
+        <path d="M7 9h10v2H7zM7 13h6v2H7z"/>
+      </svg>
+      Focus Timer
+    </div>
+    <div class="nav-icon" tabindex="0" id="profile-icon" aria-label="Profile">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M6 20v-1a6 6 0 0112 0v1"/>
+      </svg>
+      Profile
+    </div>
+  </nav>
+
+<script>
+  // Display logged-in user name from localStorage
+  const userName = localStorage.getItem('name');
+  if (!userName) {
+    alert('Not logged in');
+    window.location.href = 'index.html';
+  } else {
+    document.getElementById('user-name').textContent = userName;
+  }
+
+  // Learn Now button handler
+  document.querySelectorAll('.learn-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      const teacher = button.getAttribute('data-teacher');
+      const skill = button.getAttribute('data-skill');
+      alert(`Connecting you to ${teacher} to learn ${skill}!`);
+      // TODO: Replace with real connecting functionality
+    });
+  });
+
+  // Bottom nav icon click handling including logic for profile, notes and messages navigation
+  document.querySelectorAll('.nav-icon').forEach(icon => {
+    icon.addEventListener('click', async () => {
+      document.querySelectorAll('.nav-icon').forEach(i => i.classList.remove('active'));
+      icon.classList.add('active');
+
+      if (icon.id === 'profile-icon') {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          alert('Not logged in');
+          window.location.href = 'index.html';
+          return;
+        }
+        // Check if profile exists by querying backend API
+        try {
+          let response = await fetch('http://localhost:5000/api/profile', {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (response.ok) {
+            let data = await response.json();
+            if (data && Object.keys(data).length > 0) {
+              window.location.href = 'profile.html'; // Profile exists, view profile
+            } else {
+              window.location.href = 'prof.html'; // No profile yet, setup profile
+            }
+          } else {
+            window.location.href = 'prof.html'; // Backend error assume no profile
+          }
+        } catch (e) {
+          window.location.href = 'prof.html'; // Safety fallback
+        }
+      } else if (icon.id === 'focus-timer-icon') {
+        window.location.href = 'focus-timer.html';
+      } else if (icon.id === 'notes-icon') {
+        window.location.href = 'notes.html'; // Open notes page from home
+      } else if (icon.getAttribute('aria-label') === 'Messages') {
+        window.location.href = 'messages.html'; // Open messages page
+      }
+    });
+  });
+</script>
+</body>
+</html>

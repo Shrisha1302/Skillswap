@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Minimalist Notes App</title>
+<style>
+  @import url('https://fonts.googleapis.com/css?family=Quicksand:700&display=swap');
+
+  body {
+    font-family: 'Quicksand', sans-serif;
+    background: #f9f9fc;
+    margin: 0; padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #202327;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  .back-btn {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    display: flex;
+    align-items: center;
+    background: white;
+    border-radius: 18px;
+    box-shadow: 0 2px 8px #d4b06d66;
+    border: none;
+    color: #b97322;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    z-index: 11;
+  }
+  .back-btn:hover {
+    background: #b97322;
+    color: white;
+  }
+  .back-btn svg {
+    margin-right: 8px;
+    fill: #b97322;
+    width: 20px;
+    height: 20px;
+  }
+  .back-btn:hover svg {
+    fill: white;
+  }
+
+  h1 {
+    margin-bottom: 1rem;
+    font-weight: 700;
+  }
+
+  .app-container {
+    max-width: 600px;
+    width: 100%;
+  }
+
+  .controls {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  button, select {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    padding: 0.6rem 1rem;
+    border-radius: 20px;
+    border: none;
+    background: #ffc690;
+    color: #202327;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  button:hover, select:hover {
+    background: #ffb764;
+  }
+  button:disabled {
+    background: #e6d4b3;
+    cursor: not-allowed;
+  }
+  select {
+    cursor: pointer;
+    padding-left: 0.75rem;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 80px;
+    border-radius: 14px;
+    border: 1.5px solid #ccc;
+    resize: vertical;
+    padding: 1rem;
+    font-size: 1rem;
+    font-family: 'Quicksand', sans-serif;
+    box-sizing: border-box;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: #ffc690;
+    box-shadow: 0 0 8px #ffc690aa;
+  }
+
+  .notes-list {
+    margin-top: 1rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .note-item {
+    background: white;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px #f0e1bc70;
+    position: relative;
+    user-select: none;
+  }
+
+  .note-item.pinned {
+    border-left: 6px solid #ffae69;
+  }
+
+  .note-content {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    font-size: 1rem;
+    min-height: 40px;
+  }
+
+  .note-footer {
+    margin-top: 0.8rem;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: #888;
+  }
+
+  .note-actions button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #ffc690;
+    font-size: 1.1rem;
+    margin-left: 0.5rem;
+    padding: 0;
+    vertical-align: middle;
+  }
+  .note-actions button:hover {
+    color: #ff9a00;
+  }
+
+</style>
+</head>
+<body>
+  <button class="back-btn" onclick="window.location.href='home.html'">
+    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    Back
+  </button>
+  <h1>Minimalist Notes</h1>
+  <div class="app-container">
+    <div class="controls">
+      <button id="new-note-btn">New Note</button>
+      <select id="sort-select" aria-label="Sort notes">
+        <option value="pinned">Sort by Pinned</option>
+        <option value="newest">Sort by Newest</option>
+        <option value="oldest">Sort by Oldest</option>
+      </select>
+    </div>
+    <textarea id="note-input" placeholder="Write your note here..." aria-label="Note text"></textarea>
+    <button id="save-note-btn" disabled>Save Note</button>
+
+    <ul class="notes-list" id="notes-list" aria-live="polite"></ul>
+  </div>
+
+<script>
+  // Your existing notes app JavaScript here
+  const noteInput = document.getElementById('note-input');
+  const saveBtn = document.getElementById('save-note-btn');
+  const newNoteBtn = document.getElementById('new-note-btn');
+  const sortSelect = document.getElementById('sort-select');
+  const notesList = document.getElementById('notes-list');
+
+  let notes = JSON.parse(localStorage.getItem('notes')) || [];
+  let editingNoteId = null;
+
+  function renderNotes() {
+    // Sort notes based on sortSelect
+    const sortBy = sortSelect.value;
+    let sorted = [...notes];
+    if (sortBy === 'pinned') {
+      sorted.sort((a,b) => b.pinned - a.pinned || b.createdAt - a.createdAt);
+    } else if (sortBy === 'newest') {
+      sorted.sort((a,b) => b.createdAt - a.createdAt);
+    } else if (sortBy === 'oldest') {
+      sorted.sort((a,b) => a.createdAt - b.createdAt);
+    }
+
+    notesList.innerHTML = '';
+    if (sorted.length === 0) {
+      notesList.innerHTML = '<li>No notes yet.</li>';
+      return;
+    }
+
+    sorted.forEach(note => {
+      const li = document.createElement('li');
+      li.className = 'note-item' + (note.pinned ? ' pinned' : '');
+      li.setAttribute('data-id', note.id);
+
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'note-content';
+      contentDiv.textContent = note.text;
+      li.appendChild(contentDiv);
+
+      const footer = document.createElement('div');
+      footer.className = 'note-footer';
+      footer.innerHTML = `
+        <span>${new Date(note.createdAt).toLocaleString()}</span>
+        <span class="note-actions" aria-label="Note actions">
+          <button aria-label="Pin note" class="pin-btn">${note.pinned ? '📌' : '📍'}</button>
+          <button aria-label="Edit note" class="edit-btn">✏️</button>
+          <button aria-label="Delete note" class="delete-btn">🗑️</button>
+        </span>`;
+      li.appendChild(footer);
+      notesList.appendChild(li);
+
+      // Attach event handlers
+      const pinBtn = li.querySelector('.pin-btn');
+      pinBtn.addEventListener('click', () => togglePin(note.id));
+
+      const editBtn = li.querySelector('.edit-btn');
+      editBtn.addEventListener('click', () => editNote(note.id));
+
+      const deleteBtn = li.querySelector('.delete-btn');
+      deleteBtn.addEventListener('click', () => deleteNote(note.id));
+    });
+  }
+
+  function togglePin(id) {
+    notes = notes.map(note => note.id === id ? {...note, pinned: !note.pinned} : note);
+    saveNotes();
+    renderNotes();
+  }
+
+  function editNote(id) {
+    const note = notes.find(n => n.id === id);
+    if (!note) return;
+    noteInput.value = note.text;
+    editingNoteId = id;
+    saveBtn.disabled = false;
+  }
+
+  function deleteNote(id) {
+    if (!confirm('Delete this note?')) return;
+    notes = notes.filter(n => n.id !== id);
+    saveNotes();
+    renderNotes();
+    clearInput();
+  }
+
+  function clearInput() {
+    noteInput.value = '';
+    editingNoteId = null;
+    saveBtn.disabled = true;
+  }
+
+  function saveNotes() {
+    localStorage.setItem('notes', JSON.stringify(notes));
+  }
+
+  newNoteBtn.addEventListener('click', () => {
+    clearInput();
+    noteInput.focus();
+  });
+
+  noteInput.addEventListener('input', () => {
+    saveBtn.disabled = !noteInput.value.trim();
+  });
+
+  saveBtn.addEventListener('click', () => {
+    const text = noteInput.value.trim();
+    if (!text) return;
+
+    if (editingNoteId) {
+      notes = notes.map(note => note.id === editingNoteId ? {...note, text} : note);
+    } else {
+      notes.push({
+        id: Date.now().toString(),
+        text,
+        pinned: false,
+        createdAt: Date.now()
+      });
+    }
+    saveNotes();
+    renderNotes();
+    clearInput();
+  });
+
+  sortSelect.addEventListener('change', () => {
+    renderNotes();
+  });
+
+  renderNotes();
+</script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Focus Timer</title>
+  <link href="https://fonts.googleapis.com/css?family=Quicksand:700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Quicksand', 'Segoe UI', sans-serif;
+      background: #f8fafe;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .back-btn {
+      position: absolute;
+      top: 32px;
+      left: 40px;
+      display: flex;
+      align-items: center;
+      background: #fff;
+      color: #fb5ca6;
+      border: none;
+      box-shadow: 0 2px 8px #fae3ec65;
+      border-radius: 18px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      padding: 0.5rem 1.13rem;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      z-index: 10;
+    }
+    .back-btn svg {
+      margin-right: 7px;
+      fill: #fb5ca6;
+      width: 22px;
+      height: 22px;
+      vertical-align: middle;
+      transition: fill 0.2s;
+    }
+    .back-btn:hover {
+      background: #fbe4ee;
+      color: #fff;
+    }
+    .back-btn:hover svg {
+      fill: #fff;
+    }
+    h1 {
+      font-weight: 700;
+      font-size: 2.2rem;
+      margin-bottom: 0.6rem;
+      color: #010715;
+      letter-spacing: 1px;
+      margin-top: 60px;
+    }
+    .progress-box {
+      position: relative;
+      margin-bottom: 1.2rem;
+      width: 210px;
+      height: 210px;
+    }
+    #progress-circle {
+      transform: rotate(-90deg);
+      width: 210px;
+      height: 210px;
+      display: block;
+    }
+    #timer {
+      position: absolute;
+      width: 100%;
+      top: 23%;
+      text-align: center;
+      font-size: 2.6rem;
+      font-weight: 700;
+      color: #202327;
+      z-index: 2;
+      letter-spacing: 1px;
+      background: transparent;
+      user-select: none;
+    }
+    .button-row {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+    button:not(.back-btn) {
+      font-size: 1.1rem;
+      padding: 0.7rem 1.5rem;
+      border-radius: 20px;
+      border: none;
+      background-color: #d7d7d7;
+      color: #010715;
+      cursor: pointer;
+      box-shadow: 0 4px 16px #7ecfa13a;
+      transition: background-color 0.22s;
+      user-select: none;
+    }
+    button:not(.back-btn):hover {
+      background-color: #0c140f;
+      color: #fff;
+    }
+    .hour-progress-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 2rem;
+    }
+    #hour-progress-label {
+      font-size: 1.1rem;
+      color: #6d8093;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .hour-bar-bg {
+      position: relative;
+      width: 260px;
+      height: 38px;
+      background: #fbe4ee;
+      border-radius: 19px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px #fae3ec65;
+      display: flex;
+      align-items: center;
+    }
+    #hour-bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #fb5ca6 60%, #fbb16a 100%);
+      border-radius: 19px;
+      transition: width 0.5s cubic-bezier(0.4, 0.8, 0.6, 1);
+      z-index: 1;
+    }
+    #hour-complete-msg {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+      font-weight: 700;
+      color: #fb5ca6;
+      font-size: 1rem;
+      z-index: 2;
+      left: 0;
+      top: 6px;
+      pointer-events: none;
+      transition: opacity 0.4s;
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+  <button class="back-btn" onclick="window.location.href='home.html'">
+    <svg viewBox="0 0 24 24">
+      <path d="M15 18l-6-6 6-6"/>
+    </svg>
+    Back
+  </button>
+  <h1>Focus Timer</h1>
+  <div class="progress-box">
+    <svg id="progress-circle" width="210" height="210">
+      <circle cx="105" cy="105" r="96" stroke="#e9eaf0" stroke-width="18" fill="none" />
+      <circle id="timer-progress" cx="105" cy="105" r="96" stroke="#000000" stroke-width="0" fill="none"
+        stroke-linecap="round" stroke-dasharray="603.2" stroke-dashoffset="603.2" />
+    </svg>
+    <div id="timer">25:00</div>
+  </div>
+  <div class="button-row">
+    <button id="start-pause-btn">Start</button>
+    <button id="stop-btn">Stop</button>
+    <button id="reset-btn">Reset</button>
+  </div>
+
+  <!-- Hour Progress Bar -->
+  <div class="hour-progress-container">
+    <div id="hour-progress-label">Focused today: 0h 0m</div>
+    <div class="hour-bar-bg">
+      <div id="hour-bar-fill"></div>
+      <span id="hour-complete-msg"></span>
+    </div>
+  </div>
+
+  <script>
+    const timerDisplay = document.getElementById('timer');
+    const startPauseBtn = document.getElementById('start-pause-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const timerProgress = document.getElementById('timer-progress');
+
+    let countdown;
+    const focusDuration = 25 * 60;  // 25 minutes
+    const breakDuration = 5 * 60;   // 5 minutes
+    let timeLeft = focusDuration;
+    let running = false;
+    let onBreak = false;
+
+    function getDateKey(date) {
+      return date.toISOString().split('T')[0];
+    }
+    let todayKey = getDateKey(new Date());
+    let focusSeconds = Number(localStorage.getItem('focus_' + todayKey)) || 0;
+
+    function saveToday() {
+      localStorage.setItem('focus_' + todayKey, focusSeconds);
+    }
+
+    const FULL_CIRCUM = 2 * Math.PI * 96;
+
+    function updateProgressCircle() {
+      let duration = onBreak ? breakDuration : focusDuration;
+      const elapsed = duration - timeLeft;
+      const progressRatio = elapsed / duration;
+      const dashOffset = FULL_CIRCUM * (1 - progressRatio);
+      timerProgress.setAttribute("stroke-dasharray", FULL_CIRCUM);
+      timerProgress.setAttribute("stroke-dashoffset", dashOffset);
+      const maxStrokeWidth = 18;
+      const strokeWidth = progressRatio * maxStrokeWidth;
+      timerProgress.style.transition = 'stroke-width 0.3s ease';
+      timerProgress.setAttribute("stroke-width", strokeWidth);
+    }
+
+    // ----- Hour progress (cute pink bar) -----
+    function updateHourProgressBox() {
+      let totalMinutes = Math.floor(focusSeconds / 60);
+      let hoursComplete = Math.floor(totalMinutes / 60);
+      let minutesInHour = totalMinutes % 60;
+      document.getElementById('hour-progress-label').textContent =
+        `Focused today: ${hoursComplete}h ${minutesInHour}m`;
+
+      // Bar fill: progresses each 60min
+      let barRatio = minutesInHour / 60;
+      document.getElementById('hour-bar-fill').style.width = Math.min(barRatio * 100, 100) + '%';
+
+      // "hour completed" message flash
+      let msg = document.getElementById('hour-complete-msg');
+      if (focusSeconds > 0 && minutesInHour === 0 && hoursComplete > 0) {
+        msg.textContent = `${hoursComplete} hour${hoursComplete > 1 ? 's' : ''} completed! 🎉`;
+        msg.style.opacity = 1;
+        setTimeout(() => { msg.style.opacity = 0; }, 1700);
+      } else {
+        msg.style.opacity = 0;
+        msg.textContent = '';
+      }
+    }
+    // -----------------------------------------
+
+    function updateTimer() {
+      const minutes = Math.floor(timeLeft / 60);
+      const seconds = timeLeft % 60;
+      timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+      if (running) return;
+      running = true;
+      startPauseBtn.textContent = 'Pause';
+      countdown = setInterval(() => {
+        if (timeLeft <= 0) {
+          clearInterval(countdown);
+          if (!onBreak) {
+            alert('Time is up! Take a break.');
+            onBreak = true;
+            timeLeft = breakDuration;
+            updateTimer();
+            updateProgressCircle();
+            startTimer();
+          } else {
+            // Only increment focusSeconds after a completed focus session
+            onBreak = false;
+            focusSeconds += focusDuration;
+            saveToday();
+            updateHourProgressBox(); // update cute bar here!
+            timeLeft = focusDuration;
+            updateTimer();
+            updateProgressCircle();
+            startTimer();
+          }
+          return;
+        }
+        timeLeft--;
+        updateTimer();
+        updateProgressCircle();
+      }, 1000);
+    }
+
+    startPauseBtn.onclick = () => {
+      if (running) {
+        clearInterval(countdown);
+        running = false;
+        startPauseBtn.textContent = 'Start';
+      } else {
+        startTimer();
+      }
+    };
+
+    stopBtn.onclick = () => {
+      if (running) {
+        clearInterval(countdown);
+        running = false;
+        startPauseBtn.textContent = 'Start';
+      }
+    };
+
+    resetBtn.onclick = () => {
+      clearInterval(countdown);
+      running = false;
+      startPauseBtn.textContent = 'Start';
+      onBreak = false;
+      timeLeft = focusDuration;
+      updateTimer();
+      updateProgressCircle();
+    };
+
+    // Reset daily focus seconds if day changes
+    setInterval(() => {
+      let newKey = getDateKey(new Date());
+      if (newKey !== todayKey) {
+        todayKey = newKey;
+        focusSeconds = 0;
+        saveToday();
+        updateHourProgressBox();
+        updateProgressCircle();
+        timeLeft = focusDuration;
+        updateTimer();
+        running = false;
+        startPauseBtn.textContent = 'Start';
+        clearInterval(countdown);
+      }
+    }, 60000);
+
+    // Initial render
+    updateHourProgressBox();
+    updateTimer();
+    updateProgressCircle();
+  </script>
+</body>
+</html>

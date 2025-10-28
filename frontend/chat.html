@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SkillSwap Chat</title>
+<style>
+  body {
+    margin: 0; height: 100vh;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #19191b; color: #eee;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .chat-container {
+    display: flex; flex-direction: column;
+    width: 600px; height: 85vh;
+    background: #222226;
+    border-radius: 16px;
+    box-shadow: 0 5px 25px #000;
+    overflow: hidden;
+  }
+  .chat-header {
+    height: 70px; background: #23232B;
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0 20px; color: #fafafa;
+    font-weight: 700; font-size: 1.3rem;
+    position: relative;
+  }
+  .avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 2.5px solid #5e5e5e; object-fit: cover;
+    background: #191919;
+  }
+  #notif-bubble {
+    position: absolute;
+    right: 20px; top: 20px;
+    background: #e60;
+    color: #fff;
+    border-radius: 99px;
+    padding: 0.15em 0.7em;
+    font-weight: 700;
+    font-size: 1.1em;
+    box-shadow: 0 2px 8px #c4dbff90;
+    display: none;
+  }
+  #chat-log {
+    flex-grow: 1; overflow-y: auto;
+    padding: 15px 20px 10px;
+    display: flex; flex-direction: column; gap: 0.6rem;
+  }
+  .msg-row { display: flex; flex-direction: column; max-width: 70%; word-wrap: break-word; }
+  .msg-my { align-self: flex-end !important; }
+  .message {
+    background: rgba(40, 40, 43, 0.95);
+    color: #eaeaea; border-radius: 12px;
+    padding: 0.7rem 1.2rem; font-size: 1.05rem;
+    margin-bottom: 2px; min-width: 70px; max-width: 340px;
+  }
+  .msg-my .message {
+    background: rgba(44, 44, 48, 0.98);
+    border-bottom-right-radius: 25px; border-top-right-radius: 4px;
+  }
+  .message img { max-width: 100%; border-radius: 8px; }
+  .timestamp {
+    font-size: 0.76rem; color: #999;
+    margin-top: 2px; margin-left: 6px; margin-bottom: 2px; text-align: right;
+  }
+  .msg-my .timestamp { text-align: left; margin-left: 0; margin-right: 5px; }
+  .chat-input-row {
+    display: flex; gap: 0.75rem;
+    padding: 15px 20px; background: #23232B;
+    align-items: center;
+  }
+  #chat-input {
+    flex: 1; background: #252528; border: 1px solid #323236;
+    color: #eee; font-size: 1rem; border-radius: 10px;
+    padding: 0.7rem 1rem; outline: none;
+  }
+  #send-btn {
+    background-color: #2a2a2c; border: none;
+    color: #fff; font-weight: 700;
+    font-size: 1rem; cursor: pointer;
+    padding: 0.7rem 1.6rem; border-radius: 10px;
+    transition: background-color 0.3s ease;
+  }
+  #send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .file-btn {
+    background: none; border: none; cursor: pointer;
+    color: #eee; font-size: 1.3rem; display: flex; align-items: center;
+  }
+  .file-input { display: none; }
+  .file-link { color: #8ab4f8; text-decoration: underline; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="chat-container">
+  <header class="chat-header">
+    <img src="" alt="Avatar" id="chat-avatar" class="avatar" />
+    <span id="chat-username" style="user-select: none;"></span>
+    <span id="notif-bubble"></span>
+  </header>
+  <section id="chat-log" tabindex="0" aria-live="polite" aria-label="Chat messages"></section>
+  <section class="chat-input-row" aria-label="Chat input area">
+    <input type="text" id="chat-input" aria-label="Message input" placeholder="Type your message…" maxlength="200" autocomplete="off" />
+    <button class="file-btn" title="Send Photo" aria-label="Send Photo" tabindex="0">
+      📷 <input type="file" id="photo-input" class="file-input" accept="image/*" />
+    </button>
+    <button class="file-btn" title="Send File" aria-label="Send File" tabindex="0">
+      📎 <input type="file" id="file-input" class="file-input" />
+    </button>
+    <button id="send-btn" disabled aria-label="Send message button" tabindex="0">Send</button>
+  </section>
+</div>
+<script>
+  const userId = localStorage.getItem('token');
+  const targetId = localStorage.getItem('chat_target_userid');
+  const chatUsernameEl = document.getElementById('chat-username');
+  const chatAvatarEl = document.getElementById('chat-avatar');
+  const notifBubble = document.getElementById('notif-bubble');
+  let notifCount = 0;
+  async function loadTargetUserInfo(id) {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`http://localhost:5000/api/profile/${id}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!response.ok) return null;
+      return await response.json();
+    } catch (e) { return null; }
+  }
+  loadTargetUserInfo(targetId).then(profile => {
+    if (profile && profile.avatar) chatAvatarEl.src = profile.avatar;
+    if (profile && profile.username) chatUsernameEl.textContent = profile.username;
+  });
+
+  const ws = new WebSocket('ws://localhost:5000');
+  const chatLog = document.getElementById('chat-log');
+  const chatInput = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('send-btn');
+  const photoInput = document.getElementById('photo-input');
+  const fileInput = document.getElementById('file-input');
+
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: 'register', userId }));
+    fetch(`http://localhost:5000/api/messages/${targetId}`, {
+      headers: { 'Authorization': `Bearer ${userId}` }
+    })
+    .then(res => res.json())
+    .then(messages => {
+      messages.forEach(msg => {
+        addMessage(msg.senderId === userId ? 'me' : 'them', msg.text, msg.timestamp);
+      });
+      notifCount = 0;
+      notifBubble.style.display = 'none';
+    });
+  };
+
+  ws.onmessage = event => {
+    const data = JSON.parse(event.data);
+    if (data.type === 'message' && data.from === targetId) {
+      addMessage('them', data.text, data.time);
+      notifCount++;
+      notifBubble.textContent = notifCount;
+      notifBubble.style.display = notifCount > 0 ? 'inline-block' : 'none';
+    }
+  };
+
+  chatInput.addEventListener('input', () => {
+    sendBtn.disabled = !chatInput.value.trim();
+  });
+  sendBtn.addEventListener('click', sendCurrentMessage);
+  chatInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendCurrentMessage();
+  });
+  photoInput.addEventListener('change', () => {
+    const file = photoInput.files[0];
+    if (file) {
+      sendFileMessage(file, true);
+      photoInput.value = '';
+    }
+  });
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (file) {
+      sendFileMessage(file, false);
+      fileInput.value = '';
+    }
+  });
+  function sendCurrentMessage() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+    const now = Date.now();
+    ws.send(JSON.stringify({ type: 'message', from: userId, to: targetId, text, time: now }));
+    addMessage('me', text, now);
+    chatInput.value = '';
+    sendBtn.disabled = true;
+    notifCount = 0;
+    notifBubble.style.display = 'none';
+  }
+  function sendFileMessage(file, isImage) {
+    const now = Date.now();
+    const url = URL.createObjectURL(file);
+    const content = isImage
+      ? `<img src="${url}" alt="${file.name}" />`
+      : `<a href="${url}" download="${file.name}" class="file-link">${file.name}</a>`;
+    addMessage('me', content, now, true);
+  }
+  function addMessage(sender, content, time, isHtml=false) {
+    const msgRow = document.createElement('div');
+    msgRow.className = 'msg-row' + (sender === 'me' ? ' msg-my' : '');
+    const msg = document.createElement('div');
+    msg.className = 'message';
+    if (isHtml) msg.innerHTML = content;
+    else msg.textContent = content;
+    msgRow.appendChild(msg);
+    const ts = document.createElement('div');
+    ts.className = 'timestamp';
+    ts.textContent = new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' ' + new Date(time).toLocaleDateString();
+    msgRow.appendChild(ts);
+    chatLog.appendChild(msgRow);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+</script>
+</body>
+</html>

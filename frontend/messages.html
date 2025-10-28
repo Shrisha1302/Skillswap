@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SkillSwap Chats</title>
+<style>
+  body {
+    margin: 0;
+    background: #171719;
+    color: #ececec;
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+  .container {
+    max-width: 470px;
+    margin: 2.5rem auto 1rem auto;
+    background: #222226;
+    border-radius: 16px;
+    box-shadow: 0 5px 24px #0007;
+    padding: 2rem 1.6rem 1rem 1.6rem;
+    position: relative;
+  }
+  .search-container {
+    display: flex;
+    align-items: center;
+    background: #252528;
+    border-radius: 10px;
+    border: 1.5px solid #323236;
+    margin-bottom: 1rem;
+    padding: 0.3rem 0.6rem;
+  }
+  #search-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #ececec;
+    font-size: 1.05rem;
+    outline: none;
+    padding: 0.5rem 0.6rem 0.5rem 1rem;
+  }
+  .search-icon {
+    width: 22px;
+    height: 22px;
+    opacity: 0.7;
+  }
+  #clear-search {
+    margin-left: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    opacity: 0.7;
+    user-select: none;
+  }
+  #clear-search:hover {
+    opacity: 1;
+  }
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 450px;
+    overflow-y: auto;
+  }
+  .user-card, .chat-card {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    background: #222227;
+    border-radius: 12px;
+    margin-bottom: 0.7rem;
+    padding: 0.7rem 1.1rem;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: border-color 0.2s, background 0.12s;
+  }
+  .user-card:hover, .chat-card:hover {
+    border-color: #393944;
+    background: #23232b;
+  }
+  .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #191919;
+    border: 2px solid #36363f;
+  }
+  .meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .username {
+    font-weight: 700;
+    font-size: 1.13rem;
+    color: #eaeaea;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .userid {
+    font-size: 0.88rem;
+    color: #888;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .last-msg {
+    color: #aaa;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 4px;
+  }
+  .timestamp {
+    font-size: 0.83rem;
+    color: #6b6b6b;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <form class="search-container" onsubmit="event.preventDefault();">
+    <img class="search-icon" src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/icons/search.svg" alt="Search Icon"/>
+    <input id="search-input" autocomplete="off" type="search" placeholder="Search users by ID or username"/>
+    <div id="clear-search" title="Clear Search" onclick="clearSearch()" style="display:none;">×</div>
+  </form>
+  <div id="results-container"></div>
+  <ul id="chat-list" class="list"></ul>
+</div>
+
+<script>
+  const token = localStorage.getItem('token');
+  const userId = token;
+  const searchInput = document.getElementById('search-input');
+  const clearSearchBtn = document.getElementById('clear-search');
+  const resultsContainer = document.getElementById('results-container');
+  const chatList = document.getElementById('chat-list');
+
+  clearSearchBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    resultsContainer.innerHTML = '';
+    clearSearchBtn.style.display = 'none';
+    chatList.style.display = '';
+  });
+
+  searchInput.addEventListener('input', () => {
+    const query = searchInput.value.trim();
+    if (!query) {
+      clearSearchBtn.style.display = 'none';
+      resultsContainer.innerHTML = '';
+      chatList.style.display = '';
+      return;
+    }
+    clearSearchBtn.style.display = 'block';
+    searchUsers(query);
+  });
+
+  async function searchUsers(q) {
+    try {
+      const res = await fetch(`http://localhost:5000/api/search-user?q=${encodeURIComponent(q)}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const users = await res.json();
+      if (users.length === 0) {
+        resultsContainer.innerHTML = '<p style="color:#888;">No users found.</p>';
+        chatList.style.display = 'none';
+        return;
+      }
+      resultsContainer.innerHTML = users.map(u => `
+        <div class="user-card" onclick="openChat('${u._id}', '${u.username}', '${u.avatar}')">
+          <img class="avatar" src="${u.avatar}" alt="Avatar"/>
+          <div class="meta">
+            <div class="username">${u.username}</div>
+            <div class="userid">${u._id}</div>
+          </div>
+        </div>
+      `).join('');
+      chatList.style.display = 'none';
+    } catch {
+      resultsContainer.innerHTML = '<p style="color:#f66;">Server error.</p>';
+      chatList.style.display = 'none';
+    }
+  }
+
+  async function fetchChats() {
+    try {
+      const res = await fetch('http://localhost:5000/api/recent-chats', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const chats = await res.json();
+      if (chats.length === 0) {
+        chatList.innerHTML = '<li style="padding:10px;color:#888;">No chats found.</li>';
+        return;
+      }
+      chatList.innerHTML = chats.map(chat => `
+        <li class="chat-card" onclick="openChat('${chat.otherUserId}', '${chat.username}', '${chat.avatar}')">
+          <img class="avatar" src="${chat.avatar}" alt="Avatar"/>
+          <div class="meta">
+            <div class="username">${chat.username}</div>
+            <div class="userid">${chat.otherUserId}</div>
+            <div class="last-msg">${chat.lastMessage || '(no messages yet)'}</div>
+          </div>
+          <div class="timestamp">${formatTime(chat.time)}</div>
+        </li>
+      `).join('');
+      chatList.style.display = '';
+    } catch {
+      chatList.innerHTML = '<li style="padding:10px;color:#f66;">Failed to load chats.</li>';
+    }
+  }
+
+  function formatTime(time) {
+    if (!time) return '';
+    const d = new Date(time);
+    return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  }
+
+  function openChat(userId, username, avatar) {
+    localStorage.setItem('chat_target_userid', userId);
+    window.location.href = 'chat.html';
+  }
+
+  window.openChat = openChat;
+
+  window.onload = fetchChats;
+</script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SkillSwap Profile Setup</title>
+  <style>
+    /* Your previously provided styles */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #fafafa;
+      margin: 0;
+      padding: 2rem;
+      min-width: 320px;
+      color: #222;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      max-width: 600px;
+      width: 100%;
+      background: #fff;
+      padding: 2rem 2.5rem;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+    }
+    h1 {
+      margin-bottom: 1.5rem;
+      color: #0a2540;
+      text-align: center;
+    }
+    .avatars {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.3s ease;
+      user-select: none;
+    }
+    .avatar.selected {
+      border-color: #2b70d9;
+    }
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    label {
+      font-weight: 600;
+      color: #0a2540;
+      user-select: none;
+    }
+    input, select, textarea {
+      font-size: 1rem;
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      border: 1.5px solid #ddd;
+      outline: none;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #2b70d9;
+      box-shadow: 0 0 5px #2b70d9aa;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+    button {
+      margin-top: 1.5rem;
+      background-color: #2b70d9;
+      color: white;
+      font-weight: 700;
+      font-size: 1.1rem;
+      border: none;
+      padding: 0.9rem;
+      border-radius: 10px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background-color: #1e4f9e;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <h1>Set up Your Profile</h1>
+
+    <!-- Avatar selection -->
+    <div class="avatars" role="radiogroup" aria-label="Choose Profile Avatar">
+      <img src="Avatars/downloadmale2.png" alt="Avatar 1" tabindex="0" class="avatar" role="radio" aria-checked="false"/>
+      <img src="Avatars/downloadmale1.jfif" alt="Avatar 2" tabindex="0" class="avatar" role="radio" aria-checked="false"/>
+      <img src="Avatars/downloadfem2.jfif" alt="Avatar 3" tabindex="0" class="avatar" role="radio" aria-checked="false"/>
+      <img src="Avatars/downloadfem1.jfif" alt="Avatar 4" tabindex="0" class="avatar" role="radio" aria-checked="false"/>
+    </div>
+
+    <form id="profile-form" novalidate>
+      <label for="name">Name</label>
+      <input type="text" id="name" readonly />
+
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" placeholder="Choose a unique username (alphanumeric and underscores only)" pattern="^[a-zA-Z0-9_]+$" title="Alphanumeric and underscores only" required />
+
+      <label for="gender">Gender</label>
+      <select id="gender" required>
+        <option value="" disabled selected>Select gender</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+        <option>Prefer not to say</option>
+      </select>
+
+      <label for="dob">Date of Birth</label>
+      <input type="date" id="dob" required />
+
+      <label for="age">Age</label>
+      <input type="number" id="age" min="1" max="120" required />
+
+      <label for="bio">Bio</label>
+      <textarea id="bio" placeholder="Write about yourself or your skills" required></textarea>
+
+      <label for="known-skills">Skills You Know (comma separated)</label>
+      <input type="text" id="known-skills" placeholder="e.g. Guitar, Coding" />
+
+      <label for="learn-skills">Skills You Want to Learn (comma separated)</label>
+      <input type="text" id="learn-skills" placeholder="e.g. Photography, Cooking" />
+
+      <button type="submit">Save Profile</button>
+    </form>
+  </div>
+
+<script>
+  const avatars = Array.from(document.querySelectorAll('.avatar'));
+  let selectedAvatarUrl = '';
+
+  avatars.forEach(avatar => {
+    avatar.addEventListener('click', () => {
+      avatars.forEach(av => {
+        av.classList.remove('selected');
+        av.setAttribute('aria-checked', 'false');
+      });
+      avatar.classList.add('selected');
+      avatar.setAttribute('aria-checked', 'true');
+      selectedAvatarUrl = avatar.src;
+    });
+    avatar.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        avatar.click();
+      }
+    });
+  });
+
+  const nameField = document.getElementById('name');
+  const token = localStorage.getItem('token');
+  const storedName = localStorage.getItem('name') || '';
+  nameField.value = storedName;
+
+  async function loadProfile() {
+    if (!token) {
+      window.location.href = 'index.html';
+      return;
+    }
+    try {
+      const response = await fetch('http://localhost:5000/api/profile', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!response.ok) return;
+
+      const data = await response.json();
+
+      if (data && Object.keys(data).length > 0) {
+        const edit = confirm('Profile already exists. Do you want to edit it?');
+        if (!edit) {
+          window.location.href = 'profile.html';
+          return;
+        }
+      }
+
+      selectedAvatarUrl = data.avatar || '';
+      if (selectedAvatarUrl) {
+        avatars.forEach(av => {
+          if (av.src === selectedAvatarUrl) {
+            av.classList.add('selected');
+            av.setAttribute('aria-checked', 'true');
+          } else {
+            av.classList.remove('selected');
+            av.setAttribute('aria-checked', 'false');
+          }
+        });
+      }
+      document.getElementById('gender').value = data.gender || '';
+      document.getElementById('dob').value = data.dob || '';
+      document.getElementById('age').value = data.age || '';
+      document.getElementById('bio').value = data.bio || '';
+      document.getElementById('known-skills').value = data.knownSkills ? data.knownSkills.join(', ') : '';
+      document.getElementById('learn-skills').value = data.learnSkills ? data.learnSkills.join(', ') : '';
+      document.getElementById('username').value = data.username || '';
+    } catch (error) {
+      console.error('Load profile failed', error);
+    }
+  }
+  window.onload = loadProfile;
+
+  const form = document.getElementById('profile-form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    if (!selectedAvatarUrl) {
+      alert('Please select an avatar.');
+      return;
+    }
+    if (!form.username.value.trim()) {
+      alert('Please enter a username.');
+      return;
+    }
+    if (!form.gender.value || !form.dob.value || !form.age.value || !form.bio.value.trim()) {
+      alert('Please fill all required fields.');
+      return;
+    }
+
+    const profileData = {
+      avatar: selectedAvatarUrl,
+      name: nameField.value,
+      username: form.username.value.trim(),
+      gender: form.gender.value,
+      dob: form.dob.value,
+      age: Number(form.age.value),
+      bio: form.bio.value.trim(),
+      knownSkills: form['known-skills'].value.split(',').map(s => s.trim()).filter(Boolean),
+      learnSkills: form['learn-skills'].value.split(',').map(s => s.trim()).filter(Boolean),
+    };
+
+    try {
+      const response = await fetch('http://localhost:5000/api/profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(profileData)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        alert('Failed to save profile: ' + (error.message || 'Unknown error'));
+        return;
+      }
+      alert('Profile saved successfully!');
+      window.location.href = 'profile.html';
+    } catch (err) {
+      alert('Server error. Please try again later.');
+    }
+  });
+</script>
+</body>
+</html>
